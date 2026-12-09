@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRESFVG</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="HRESFVG"><span class="brand-mark">HRESFVG</span></a>
+    <nav aria-label="Principale">
+      <a href="index.html" data-i18n="nav.home">Home</a>
+      <a href="model.html?m=wrf-boz" data-nav="own" data-i18n="nav.wrf">WRF · boz</a>
+      <a href="models.html" data-nav="ext" data-i18n="nav.models">Altri modelli</a>
+    </nav>
+    <label class="lang"><span class="sr" data-i18n="lang.label">Lingua</span><select id="lang"></select></label>
+  </header>
+
+  <main class="viewer-page">
+    <div class="viewer-head">
+      <h1 id="model-name"></h1>
+      <p class="meta" id="run-line"></p>
+    </div>
+
+    <div class="viewer-grid">
+      <nav id="menu" class="menu" aria-label="Parametri"></nav>
+
+      <section class="viewer">
+        <div class="stage" id="stage">
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <canvas id="canvas" hidden></canvas>
+          <img id="pic" alt="" hidden>
+        </div>
+
+        <div id="controls" class="controls" hidden>
+          <div class="readout">
+            <strong id="when"></strong>
+            <span id="lead" class="meta"></span>
+          </div>
+          <div class="slider-row">
+            <button type="button" id="prev" class="icon" data-i18n-label="view.prev" aria-label="Ora precedente">&#9664;</button>
+            <button type="button" id="play" class="play" data-playing="false" data-i18n="view.play">Avvia</button>
+            <button type="button" id="next" class="icon" data-i18n-label="view.next" aria-label="Ora successiva">&#9654;</button>
+            <div class="track">
+              <input type="range" id="slider" min="0" max="47" value="0" step="1" data-i18n-label="view.time" aria-label="Orario della previsione">
+              <div id="ticks" class="ticks" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/gif.js"></script>
+  <script src="js/viewer.js"></script>
+</body>
+</html>

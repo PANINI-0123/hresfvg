@@ -1,5 +1,5 @@
 (function () {
-  var H = window.HRES, model = H.config.models["wrf-Friuli"], tz = model.timeZone;
+  var H = window.HRES, sel = H.modelFromUrl(), model = sel.model, tz = model ? model.timeZone : "Europe/Rome";
   var $ = function (id) { return document.getElementById(id); };
   var menu = $("menu"), stage = $("stage"), canvas = $("canvas"), ctx = canvas.getContext("2d"), pic = $("pic");
   var status = $("status"), controls = $("controls"), slider = $("slider"), when = $("when"), lead = $("lead");
@@ -8,6 +8,10 @@
   var manifest = null, current = null, token = 0, timer = null;
   var clip = null; // {frames, times, width, height}
 
+  function label(f) {
+    var k = "param." + idOf(f), s = H.t(k);
+    return s === k ? idOf(f).replace(/_/g, " ") : s;
+  }
   function idOf(file) { return file.replace(/\.[^.]+$/, ""); }
   function isGif(file) { return /\.gif$/i.test(file); }
 
@@ -16,14 +20,13 @@
     menu.textContent = "";
     var maps = manifest.files.filter(function (f) { return isGif(f) && !/^skewt/.test(f); });
     var places = manifest.files.filter(function (f) { return !maps.includes(f); });
-    [["wrf.maps", maps], ["wrf.places", places]].forEach(function (g) {
+    [["view.maps", maps], ["view.places", places]].forEach(function (g) {
       if (!g[1].length) return;
       var h = document.createElement("h2"); h.textContent = H.t(g[0]); h.dataset.i18n = g[0];
       var ul = document.createElement("ul");
       g[1].forEach(function (f) {
         var li = document.createElement("li"), b = document.createElement("button");
-        b.type = "button"; b.dataset.file = f; b.textContent = H.t("param." + idOf(f));
-        if (H.t("param." + idOf(f)) === "param." + idOf(f)) b.textContent = idOf(f);
+        b.type = "button"; b.dataset.file = f; b.textContent = label(f);
         b.addEventListener("click", function () { location.hash = idOf(f); });
         li.appendChild(b); ul.appendChild(li);
       });
@@ -34,8 +37,7 @@
   function relabelMenu() {
     menu.querySelectorAll("h2").forEach(function (h) { h.textContent = H.t(h.dataset.i18n); });
     menu.querySelectorAll("button").forEach(function (b) {
-      var k = "param." + idOf(b.dataset.file), s = H.t(k);
-      b.textContent = s === k ? idOf(b.dataset.file) : s;
+      b.textContent = label(b.dataset.file);
     });
   }
   function markActive() {
@@ -53,7 +55,7 @@
   function select(file) {
     current = file; markActive(); stop();
     var my = ++token;
-    status.hidden = false; status.textContent = H.t("wrf.loading"); status.dataset.state = "loading";
+    status.hidden = false; status.textContent = H.t("view.loading"); status.dataset.state = "loading";
     canvas.hidden = true; pic.hidden = true; controls.hidden = true;
     var url = manifest_base() + file + "?v=" + encodeURIComponent(manifest.run || "");
     if (isGif(file)) {
@@ -66,12 +68,12 @@
     } else {
       pic.onload = function () { if (my !== token) return; status.hidden = true; pic.hidden = false; };
       pic.onerror = function () { if (my === token) fail(); };
-      pic.alt = H.t("param." + idOf(file));
+      pic.alt = label(file);
       pic.src = url;
     }
   }
   function manifest_base() { return model.baseUrl; }
-  function fail() { status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("wrf.error"); }
+  function fail() { status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("view.error"); }
 
   /* ---- animazione con cursore ---- */
   function showClip(g) {
@@ -101,7 +103,7 @@
       var s = document.createElement("span");
       s.style.setProperty("--f", i / (n - 1));
       s.className = isNow ? "tick now" : "tick";
-      s.textContent = isNow ? H.t("wrf.now") : p.day + " " + p.date;
+      s.textContent = isNow ? H.t("view.now") : p.day + " " + p.date;
       ticks.appendChild(s);
     });
   }
@@ -111,7 +113,7 @@
     var p = H.parts(clip.times[i], tz);
     when.textContent = p.day + " " + p.date + " · " + p.time;
     var run = H.parseRun(manifest.run);
-    lead.textContent = run ? H.t("wrf.lead", { h: Math.round((clip.times[i] - run) / 3600000) }) : "";
+    lead.textContent = run ? H.t("view.lead", { h: Math.round((clip.times[i] - run) / 3600000) }) : "";
     slider.setAttribute("aria-valuetext", when.textContent);
   }
   function go(i) {
@@ -120,12 +122,12 @@
   }
   function play() {
     if (timer) return;
-    playBtn.dataset.playing = "true"; playBtn.textContent = H.t("wrf.pause");
+    playBtn.dataset.playing = "true"; playBtn.textContent = H.t("view.pause");
     timer = setInterval(function () { go(+slider.value + 1); }, 400);
   }
   function stop() {
     if (timer) { clearInterval(timer); timer = null; }
-    playBtn.dataset.playing = "false"; playBtn.textContent = H.t("wrf.play");
+    playBtn.dataset.playing = "false"; playBtn.textContent = H.t("view.play");
   }
   playBtn.addEventListener("click", function () { timer ? stop() : play(); });
   $("prev").addEventListener("click", function () { stop(); go(+slider.value - 1); });
@@ -135,17 +137,34 @@
   /* ---- avvio ---- */
   function renderRun() {
     if (!manifest) return;
-    var s = H.t("wrf.run", { run: H.runLabel(manifest.run) });
-    if (manifest.published_at) s += " · " + H.t("wrf.published", { when: H.publishedLabel(manifest.published_at, tz) });
+    var s = H.t("view.run", { run: H.runLabel(manifest.run) });
+    if (manifest.published_at) s += " · " + H.t("view.published", { when: H.publishedLabel(manifest.published_at, tz) });
+    var d = H.durationText(manifest, model);
+    if (d) s += " · " + d;
     runLine.textContent = s;
   }
+  function start() {
+    var ok = model && model.baseUrl;
+    $("model-name").textContent = model ? model.name : sel.id;
+    document.title = (model ? model.name : sel.id) + " · HRESFVG";
+    document.querySelectorAll("nav[aria-label] a[data-nav]").forEach(function (a) {
+      var mine = a.dataset.nav === "own" ? model && model.kind === "own" : model && model.kind !== "own";
+      if (mine) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (!ok) { status.hidden = false; status.dataset.state = "error"; status.dataset.i18n = "view.notReady"; status.textContent = H.t("view.notReady"); return; }
+    run();
+  }
+  function run() {
   H.loadManifest(model).then(function (m) {
     manifest = m; renderRun(); buildMenu(); select(fromHash());
   }).catch(function () {
-    status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("wrf.errorManifest");
+    status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("view.errorManifest");
   });
+  }
+  start();
   window.addEventListener("hashchange", function () { if (manifest) select(fromHash()); });
   document.addEventListener("langchange", function () {
+    if (status.dataset.i18n) status.textContent = H.t(status.dataset.i18n);
     renderRun(); if (manifest) { relabelMenu(); if (clip && !canvas.hidden && !controls.hidden) { drawFrame(+slider.value); buildTicks(clip.nowIdx); } }
     stop();
   });

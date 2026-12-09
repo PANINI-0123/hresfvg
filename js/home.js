@@ -1,12 +1,13 @@
 (function () {
-  var H = window.HRES, model = H.config.models["wrf-Friuli"];
-  var info = document.getElementById("run-info"), pub = document.getElementById("run-published");
+  var H = window.HRES, model = H.config.models["wrf-boz"];
+  var info = document.getElementById("run-info"), pub = document.getElementById("run-published"), dur = document.getElementById("run-duration");
   var data = null, failed = false;
 
   function render() {
-    if (failed) { info.textContent = H.t("home.noData"); pub.textContent = ""; return; }
+    if (failed) { info.textContent = H.t("home.noData"); pub.textContent = ""; dur.textContent = ""; return; }
     if (!data) return;
     info.textContent = H.t("home.run", { run: H.runLabel(data.run) });
+    dur.textContent = H.durationText(data, model);
     pub.textContent = data.published_at ? H.t("home.published", { when: H.publishedLabel(data.published_at, model.timeZone) }) : "";
   }
   H.loadManifest(model).then(function (m) { data = m; render(); }).catch(function () { failed = true; render(); });

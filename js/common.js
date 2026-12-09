@@ -70,6 +70,41 @@
     return p.day + " " + p.full + ", " + p.time;
   }
 
+  /* Ora (UTC) in cui la run è partita: da started_at se c'è, altrimenti dall'ora di avvio
+     quotidiana del modello (config.dailyStart) nel giorno della run. */
+  function startOf(m, model) {
+    if (m.started_at) return { date: new Date(m.started_at), estimated: false };
+    var run = /^(\d{4})-(\d{2})-(\d{2})_/.exec(m.run || ""), hm = model && model.dailyStart && /^(\d{2}):(\d{2})$/.exec(model.dailyStart);
+    if (!run || !hm) return null;
+    var y = +run[1], mo = +run[2] - 1, d = +run[3], hh = +hm[1], mm = +hm[2];
+    // scarto del fuso a quell'ora: ora locale meno ora UTC
+    var probe = new Date(Date.UTC(y, mo, d, hh, mm)), local = parts(probe, model.timeZone);
+    var offset = (local.hour * 60 + local.minute - (hh * 60 + mm)) / 60;
+    if (offset > 12) offset -= 24; if (offset < -12) offset += 24;
+    return { date: new Date(Date.UTC(y, mo, d, hh, mm) - offset * 3600000), estimated: true };
+  }
+
+  /* Tempo impiegato: dall'avvio a finished_at (se c'è) oppure a published_at.
+     Restituisce {d, est} oppure null se i dati mancano. */
+  function duration(m, model) {
+    if (!m) return null;
+    var st = startOf(m, model);
+    if (!st) return null;
+    var min = Math.round((new Date(m.finished_at || m.published_at) - st.date) / 60000);
+    if (isNaN(min) || min <= 0 || min > 2880) return null;
+    var h = Math.floor(min / 60), r = min % 60;
+    return { d: h ? h + " h " + r + " min" : r + " min", est: st.estimated };
+  }
+  function durationText(m, model) {
+    var x = duration(m, model);
+    return x ? t(x.est ? "view.durationEst" : "view.duration", { d: x.d, t: model.dailyStart || "" }) : "";
+  }
+
+  function modelFromUrl() {
+    var id = new URLSearchParams(location.search).get("m") || C.defaultModel;
+    return { id: id, model: C.models[id] || null };
+  }
+
   function loadManifest(model) {
     var url = model.baseUrl + "manifest.json?t=" + Math.floor(Date.now() / 60000);
     return fetch(url, { cache: "no-store" }).then(function (r) {
@@ -80,7 +115,7 @@
 
   window.HRES = {
     t: t, parts: parts, parseRun: parseRun, runLabel: runLabel, publishedLabel: publishedLabel,
-    loadManifest: loadManifest, applyI18n: applyI18n, config: C,
+    loadManifest: loadManifest, durationText: durationText, modelFromUrl: modelFromUrl, applyI18n: applyI18n, config: C,
     getLang: function () { return lang; }
   };
   initLangSelect();

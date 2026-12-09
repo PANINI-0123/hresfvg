@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Altri modelli · HRESFVG</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-title="models.title">
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="HRESFVG"><span class="brand-mark">HRESFVG</span></a>
+    <nav aria-label="Principale">
+      <a href="index.html" data-i18n="nav.home">Home</a>
+      <a href="model.html?m=wrf-boz" data-nav="own" data-i18n="nav.wrf">WRF · boz</a>
+      <a href="models.html" aria-current="page" data-nav="ext" data-i18n="nav.models">Altri modelli</a>
+    </nav>
+    <label class="lang"><span class="sr" data-i18n="lang.label">Lingua</span><select id="lang"></select></label>
+  </header>
+
+  <main class="model">
+    <h1 class="page-title" data-i18n="models.title">Altri modelli</h1>
+    <p class="lead-small" data-i18n="models.lead">Modelli meteo esterni, ognuno nella sua pagina. Non vengono confrontati tra loro.</p>
+    <ul id="model-list" class="model-list"></ul>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/models.js"></script>
+</body>
+</html>
