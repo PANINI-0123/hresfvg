@@ -148,7 +148,7 @@
     $("model-name").textContent = model ? model.name : sel.id;
     document.title = (model ? model.name : sel.id) + " · HRESFVG";
     document.querySelectorAll("nav[aria-label] a[data-nav]").forEach(function (a) {
-      var mine = a.dataset.nav === "own" ? model && model.kind === "own" : model && model.kind !== "own";
+      var mine = a.dataset.nav === "own" ? model && model.kind === "own" : a.dataset.nav === "ext" ? model && model.kind === "external" : false;
       if (mine) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     if (!ok) { status.hidden = false; status.dataset.state = "error"; status.dataset.i18n = "view.notReady"; status.textContent = H.t("view.notReady"); return; }

@@ -1,5 +1,5 @@
 (function () {
-  var H = window.HRES, model = H.config.models["wrf-boz"];
+  var H = window.HRES, model = H.config.models["wrf-fvg"];
   var info = document.getElementById("run-info"), pub = document.getElementById("run-published"), dur = document.getElementById("run-duration");
   var data = null, failed = false;
 
