@@ -15,6 +15,7 @@
   var pick = $("station");
   var tiles = $("tiles");
   var data = null;
+  var previousData = null;
 
   var VARS = [
     ["Temperatura", "temperatura"],
@@ -26,20 +27,24 @@
   ];
 
   var LOCALE = {
-    it: "it-IT",
-    en: "en-GB",
-    fur: "it-IT",
-    de: "de-DE",
-    sl: "sl-SI"
+    it: "it-IT", en: "en-GB", fur: "it-IT",
+    de: "de-DE", sl: "sl-SI"
+  };
+
+  // Soglie indicative MAE per l'indice sperimentale.
+  var SCORE_LIMITS = {
+    "Temperatura": 2,
+    "Umidita relativa": 15,
+    "Velocita vento": 3,
+    "Direzione vento": 30,
+    "Pressione": 2,
+    "Radiazione solare": 100
   };
 
   function num(x, digits) {
     return Number(x).toLocaleString(
       LOCALE[H.getLang()] || "it-IT",
-      {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      }
+      { minimumFractionDigits: digits, maximumFractionDigits: digits }
     );
   }
 
@@ -51,14 +56,11 @@
   function withUnit(x, unit) {
     var d = unit === "W/m²" ? 0 : 1;
     return num(x, d) +
-      (unit === "°" || unit === "%" ? "" : "\u00a0") +
-      unit;
+      (unit === "°" || unit === "%" ? "" : "\u00a0") + unit;
   }
 
   function utc(iso) {
-    return new Date(
-      /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z"
-    );
+    return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z");
   }
 
   function timeLabel(iso) {
@@ -68,21 +70,17 @@
 
   function setStatus(key) {
     statusEl.hidden = !key;
-
     if (key) {
       statusEl.dataset.i18n = key;
       statusEl.textContent = H.t(key);
-      statusEl.dataset.state =
-        key === "ver.error" ? "error" : "loading";
+      statusEl.dataset.state = key === "ver.error" ? "error" : "loading";
     }
   }
 
   function stationId() {
     var h = location.hash.slice(1);
-
     if (h && data.stations[h]) return h;
     if (data.stations["505"]) return "505";
-
     return Object.keys(data.stations)[0];
   }
 
@@ -97,36 +95,114 @@
       pick.appendChild(o);
     });
 
-    pick.value =
-      keep && data.stations[keep] ? keep : stationId();
+    pick.value = keep && data.stations[keep] ? keep : stationId();
   }
 
-  /*
-   * Converte il valore sample del JSON nella classe CSS.
-   * Supporta Buono, Parziale e Insufficiente.
-   */
   function sampleClass(value) {
     var v = String(value || "").trim().toLowerCase();
-
     if (v === "buono" || v === "good") return "good";
     if (v === "parziale" || v === "partial") return "partial";
-
     return "low";
   }
 
-  /*
-   * Se manca la traduzione, mostra il valore originale
-   * proveniente dal JSON anziché una chiave tecnica.
-   */
   function sampleLabel(value, cls) {
     var key = "ver.sample." + cls;
     var translated = H.t(key);
+    return (!translated || translated === key)
+      ? (value || "Insufficiente") : translated;
+  }
 
-    if (!translated || translated === key) {
-      return value || "Insufficiente";
+  function calculateScore(report) {
+    if (!report || !Array.isArray(report.results)) return null;
+
+    var total = 0;
+    var count = 0;
+
+    report.results.forEach(function (r) {
+      var s = r.stats || {};
+      var limit = SCORE_LIMITS[r.variable];
+
+      if (!limit || !isNumber(s.mae)) return;
+      if (sampleClass(s.sample) === "low") return;
+
+      var score = Math.max(0, 100 * (1 - Number(s.mae) / limit));
+      total += score;
+      count++;
+    });
+
+    if (!count) return null;
+
+    return {
+      value: Math.round(total / count),
+      count: count
+    };
+  }
+
+  function addPreviousScoreCard() {
+    var old = $("ver-previous-score");
+    if (old) old.remove();
+
+    if (!previousData) return;
+
+    var result = calculateScore(previousData);
+    var card = document.createElement("section");
+
+    card.id = "ver-previous-score";
+    card.style.cssText =
+      "margin:0 0 20px;padding:18px;border:1px solid var(--border, #ccc);" +
+      "border-radius:14px;background:var(--card-bg, transparent);";
+
+    var heading = document.createElement("h2");
+    heading.textContent = "Valutazione della run precedente";
+    heading.style.cssText = "margin:0 0 8px;font-size:1.15rem;";
+    card.appendChild(heading);
+
+    var date = document.createElement("p");
+    date.textContent = "Run: " + H.runLabel(previousData.run);
+    date.style.cssText = "margin:0 0 12px;opacity:.75;font-size:.9rem;";
+    card.appendChild(date);
+
+    if (!result) {
+      var unavailable = document.createElement("p");
+      unavailable.textContent =
+        "Punteggio non disponibile: nessun campione sufficiente.";
+      card.appendChild(unavailable);
+    } else {
+      var score = document.createElement("div");
+      score.textContent = result.value + "/100";
+      score.style.cssText =
+        "font-size:2.4rem;font-weight:750;line-height:1.2;";
+      card.appendChild(score);
+
+      var details = document.createElement("p");
+      details.textContent =
+        "Indice sperimentale · " + result.count +
+        " confronti utilizzati";
+      details.style.cssText = "margin:5px 0 10px;opacity:.75;font-size:.85rem;";
+      card.appendChild(details);
+
+      var bar = document.createElement("div");
+      bar.style.cssText =
+        "height:9px;border-radius:10px;background:var(--border, #ddd);" +
+        "overflow:hidden;";
+
+      var fill = document.createElement("div");
+      fill.style.cssText =
+        "height:100%;width:" + result.value +
+        "%;background:var(--accent, #39865b);border-radius:10px;";
+      bar.appendChild(fill);
+      card.appendChild(bar);
     }
 
-    return translated;
+    var note = document.createElement("p");
+    note.textContent =
+      "Indice indicativo calcolato dagli errori MAE delle variabili " +
+      "con campioni sufficienti. Non è una certificazione scientifica.";
+    note.style.cssText =
+      "margin:12px 0 0;font-size:.78rem;opacity:.7;line-height:1.4;";
+    card.appendChild(note);
+
+    body.insertBefore(card, body.firstChild);
   }
 
   function render() {
@@ -134,7 +210,6 @@
 
     var id = pick.value;
     var st = data.stations[id];
-
     if (!st) return;
 
     $("ver-summary").textContent = H.t("ver.summary", {
@@ -152,9 +227,7 @@
     var byVar = {};
 
     data.results.forEach(function (r) {
-      if (String(r.station) === id) {
-        byVar[r.variable] = r;
-      }
+      if (String(r.station) === id) byVar[r.variable] = r;
     });
 
     VARS.forEach(function (v) {
@@ -169,9 +242,7 @@
       h.textContent = H.t("ver.var." + v[1]);
       art.appendChild(h);
 
-      var hasMAE = isNumber(s.mae);
-
-      if (!hasMAE) {
+      if (!isNumber(s.mae)) {
         var p0 = document.createElement("p");
         p0.className = "tile-empty";
         p0.textContent = H.t("ver.insufficient");
@@ -194,14 +265,12 @@
           var tend = document.createElement("p");
 
           tend.className = "tile-trend";
-
-          tend.textContent =
-            rounded === 0
-              ? H.t("ver.none")
-              : H.t(
-                  rounded > 0 ? "ver.over" : "ver.under",
-                  { v: withUnit(Math.abs(s.bias), r.unit) }
-                );
+          tend.textContent = rounded === 0
+            ? H.t("ver.none")
+            : H.t(
+                rounded > 0 ? "ver.over" : "ver.under",
+                { v: withUnit(Math.abs(s.bias), r.unit) }
+              );
 
           art.appendChild(tend);
         }
@@ -211,16 +280,12 @@
 
         var cls = sampleClass(s.sample);
         var badge = document.createElement("span");
-
         badge.className = "badge sample-" + cls;
         badge.textContent = sampleLabel(s.sample, cls);
 
         foot.appendChild(
-          document.createTextNode(
-            H.t("ver.n", { n: s.n }) + " "
-          )
+          document.createTextNode(H.t("ver.n", { n: s.n }) + " ")
         );
-
         foot.appendChild(badge);
         art.appendChild(foot);
       }
@@ -245,8 +310,8 @@
     if (statusEl.dataset.i18n && !statusEl.hidden) {
       statusEl.textContent = H.t(statusEl.dataset.i18n);
     }
-
     render();
+    addPreviousScoreCard();
   });
 
   setStatus("ver.loading");
@@ -256,32 +321,40 @@
     return;
   }
 
-  var url =
-    model.baseUrl +
-    model.verification +
-    "?t=" +
-    Date.now();
+  var currentUrl = model.baseUrl + model.verification;
+  var previousUrl = currentUrl.replace(
+    /pagella\.json(?:\?.*)?$/,
+    "pagella_precedente.json"
+  );
 
-  fetch(url, { cache: "no-store" })
-    .then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function (j) {
-      if (
-        !j ||
-        !j.stations ||
-        !Array.isArray(j.results) ||
-        !j.observable_until_utc
-      ) {
-        throw new Error("Formato pagella non valido");
+  Promise.all([
+    fetch(currentUrl + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("Pagella principale HTTP " + r.status);
+        return r.json();
+      }),
+    fetch(previousUrl + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .catch(function () { return null; })
+  ])
+    .then(function (reports) {
+      var j = reports[0];
+
+      if (!j || !j.stations || !Array.isArray(j.results) ||
+          !j.observable_until_utc) {
+        throw new Error("Formato pagella principale non valido");
       }
 
       data = j;
+      previousData = reports[1];
 
       buildPick();
       setStatus(null);
       body.hidden = false;
+      addPreviousScoreCard();
       render();
     })
     .catch(function (err) {
