@@ -1,5 +1,5 @@
 (function () {
-  var H = window.HRES, model = H.config.models["wrf-boz"], tz = model.timeZone;
+  var H = window.HRES, model = H.config.models["wrf-Friuli"], tz = model.timeZone;
   var $ = function (id) { return document.getElementById(id); };
   var menu = $("menu"), stage = $("stage"), canvas = $("canvas"), ctx = canvas.getContext("2d"), pic = $("pic");
   var status = $("status"), controls = $("controls"), slider = $("slider"), when = $("when"), lead = $("lead");
