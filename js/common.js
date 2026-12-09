@@ -1,0 +1,88 @@
+/* Funzioni condivise: lingua, formattazione degli orari, lettura del manifest. */
+(function () {
+  var I = window.HRES_I18N, C = window.HRES_CONFIG;
+  var KEY = "hresfvg-lang";
+
+  function detectLang() {
+    try { var s = localStorage.getItem(KEY); if (s && I.langs[s]) return s; } catch (e) {}
+    var n = (navigator.language || "it").toLowerCase().slice(0, 3);
+    if (n === "fur") return "fur";
+    n = n.slice(0, 2);
+    return I.langs[n] ? n : "it";
+  }
+  var lang = detectLang();
+
+  function t(key, vars) {
+    var s = (I[lang] && I[lang][key]) || I.it[key] || key;
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.replace("{" + k + "}", vars[k]); });
+    return s;
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-label]").forEach(function (el) { el.setAttribute("aria-label", t(el.dataset.i18nLabel)); });
+    var tk = document.body.dataset.title;
+    if (tk) document.title = t(tk);
+  }
+
+  function initLangSelect() {
+    var sel = document.getElementById("lang");
+    Object.keys(I.langs).forEach(function (k) {
+      var o = document.createElement("option");
+      o.value = k; o.textContent = I.langs[k]; o.lang = k;
+      sel.appendChild(o);
+    });
+    sel.value = lang;
+    sel.addEventListener("change", function () {
+      lang = sel.value;
+      try { localStorage.setItem(KEY, lang); } catch (e) {}
+      applyI18n();
+      document.dispatchEvent(new CustomEvent("langchange"));
+    });
+  }
+
+  /* Ora nel fuso del modello: restituisce {day, date, time} */
+  function parts(date, tz) {
+    var f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    var o = {};
+    f.formatToParts(date).forEach(function (p) { o[p.type] = p.value; });
+    var wd = new Date(Date.UTC(+o.year, +o.month - 1, +o.day)).getUTCDay();
+    return { day: I.days[lang][wd], date: o.day + "/" + o.month, time: o.hour + ":" + o.minute, hour: +o.hour, minute: +o.minute, full: o.day + "/" + o.month + "/" + o.year };
+  }
+
+  function parseRun(run) { // "2026-12-08_12" -> Date (UTC)
+    var m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})$/.exec(run || "");
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4])) : null;
+  }
+
+  function runLabel(run) {
+    var d = parseRun(run);
+    if (!d) return run || "";
+    var p = parts(d, "UTC");
+    return p.day + " " + p.full + " " + p.time + " UTC";
+  }
+
+  function publishedLabel(iso, tz) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var p = parts(d, tz);
+    return p.day + " " + p.full + ", " + p.time;
+  }
+
+  function loadManifest(model) {
+    var url = model.baseUrl + "manifest.json?t=" + Math.floor(Date.now() / 60000);
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("manifest " + r.status);
+      return r.json();
+    });
+  }
+
+  window.HRES = {
+    t: t, parts: parts, parseRun: parseRun, runLabel: runLabel, publishedLabel: publishedLabel,
+    loadManifest: loadManifest, applyI18n: applyI18n, config: C,
+    getLang: function () { return lang; }
+  };
+  initLangSelect();
+  applyI18n();
+})();
