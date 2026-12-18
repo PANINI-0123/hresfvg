@@ -20,8 +20,39 @@
     menu.textContent = "";
     var maps = manifest.files.filter(function (f) { return isGif(f) && !/^skewt/.test(f); });
     var places = manifest.files.filter(function (f) { return !maps.includes(f); });
-    [["view.maps", maps], ["view.places", places]].forEach(function (g) {
+    var categoryById = {
+      t2m: "view.group.temperature", temperatura_850: "view.group.temperature",
+      precip_oraria: "view.group.precipitation", precip_cum: "view.group.precipitation",
+      vento10m: "view.group.wind",
+      pblh: "view.group.stability", zero_termico: "view.group.stability",
+      dewpoint: "view.group.stability", bulbo_umido: "view.group.stability",
+      umidita_relativa: "view.group.stability",
+      nuvolosita_totale: "view.group.clouds",
+      neve_attuale: "view.group.snow", neve_cum: "view.group.snow",
+      quota_neve: "view.group.snow", densita_neve: "view.group.snow"
+    };
+    var grouped = {};
+    [
+      "view.group.temperature", "view.group.precipitation", "view.group.wind",
+      "view.group.stability", "view.group.clouds", "view.group.snow", "view.group.other"
+    ].forEach(function (key) { grouped[key] = []; });
+    maps.forEach(function (file) {
+      var key = categoryById[idOf(file)] || "view.group.other";
+      grouped[key].push(file);
+    });
+    var groups = [
+      ["view.group.temperature", grouped["view.group.temperature"]],
+      ["view.group.precipitation", grouped["view.group.precipitation"]],
+      ["view.group.wind", grouped["view.group.wind"]],
+      ["view.group.stability", grouped["view.group.stability"]],
+      ["view.group.clouds", grouped["view.group.clouds"]],
+      ["view.group.snow", grouped["view.group.snow"]],
+      ["view.group.other", grouped["view.group.other"]],
+      ["view.places", places]
+    ];
+    groups.forEach(function (g) {
       if (!g[1].length) return;
+      var section = document.createElement("section"); section.className = "menu-group";
       var h = document.createElement("h2"); h.textContent = H.t(g[0]); h.dataset.i18n = g[0];
       var ul = document.createElement("ul");
       g[1].forEach(function (f) {
@@ -30,7 +61,7 @@
         b.addEventListener("click", function () { location.hash = idOf(f); });
         li.appendChild(b); ul.appendChild(li);
       });
-      menu.appendChild(h); menu.appendChild(ul);
+      section.appendChild(h); section.appendChild(ul); menu.appendChild(section);
     });
     markActive();
   }
@@ -55,7 +86,8 @@
   function select(file) {
     current = file; markActive(); stop();
     var my = ++token;
-    status.hidden = false; status.textContent = H.t("view.loading"); status.dataset.state = "loading";
+    status.hidden = false; status.textContent = H.t("view.loading");
+    status.dataset.state = "loading"; status.dataset.i18n = "view.loading";
     canvas.hidden = true; pic.hidden = true; controls.hidden = true;
     var url = manifest_base() + file + "?v=" + encodeURIComponent(manifest.run || "");
     if (isGif(file)) {
@@ -73,7 +105,10 @@
     }
   }
   function manifest_base() { return model.baseUrl; }
-  function fail() { status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("view.error"); }
+  function fail() {
+    status.hidden = false; status.dataset.state = "error";
+    status.dataset.i18n = "view.error"; status.textContent = H.t("view.error");
+  }
 
   /* ---- animazione con cursore ---- */
   function showClip(g) {
@@ -155,11 +190,18 @@
     run();
   }
   function run() {
-  H.loadManifest(model).then(function (m) {
-    manifest = m; renderRun(); buildMenu(); select(fromHash());
-  }).catch(function () {
-    status.hidden = false; status.dataset.state = "error"; status.textContent = H.t("view.errorManifest");
-  });
+    H.loadManifest(model).then(function (m) {
+      if (!Array.isArray(m.files)) throw new Error("invalid manifest files");
+      if (!m.files.length) {
+        status.hidden = false; status.dataset.state = "error";
+        status.dataset.i18n = "view.noAssets"; status.textContent = H.t("view.noAssets");
+        return;
+      }
+      manifest = m; renderRun(); buildMenu(); select(fromHash());
+    }).catch(function () {
+      status.hidden = false; status.dataset.state = "error";
+      status.dataset.i18n = "view.errorManifest"; status.textContent = H.t("view.errorManifest");
+    });
   }
   start();
   window.addEventListener("hashchange", function () { if (manifest) select(fromHash()); });
