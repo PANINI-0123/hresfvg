@@ -15,7 +15,11 @@ window.HRES_CONFIG = {
       // File con la verifica contro le stazioni (pagella.json), pubblicato nella stessa cartella delle immagini
       verification: "pagella.json"
     },
-    "icon-d2":     { name: "ICON-D2",     kind: "external", timeZone: "Europe/Rome", baseUrl: null },
+    "icon-d2":     {
+      name: "ICON-D2", kind: "external", timeZone: "Europe/Rome",
+      manifestFormat: "icon-d2",
+      baseUrl: "https://raw.githubusercontent.com/Lollo-ipconfig/Icond2-x-Hresfvg/main/"
+    },
     "icon-d2-ruc": { name: "ICON-D2-RUC", kind: "external", timeZone: "Europe/Rome", baseUrl: null },
     "icon-2i":     { name: "ICON-2I (I2)", kind: "external", timeZone: "Europe/Rome", baseUrl: null },
     "icon-ch2":    { name: "ICON-CH2",    kind: "external", timeZone: "Europe/Rome", baseUrl: null }
