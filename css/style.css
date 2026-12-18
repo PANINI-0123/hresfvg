@@ -27,7 +27,8 @@ a { color: inherit; }
 
 /* intestazione */
 .top { display: flex; align-items: center; gap: 1.5rem; padding: .75rem clamp(1rem, 4vw, 2.5rem); border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-.brand { text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
+.brand-icon { display: block; width: 2.25rem; height: 2.25rem; border: 1px solid var(--line); border-radius: 50%; object-fit: contain; }
 .brand-mark { font-weight: 800; font-size: 1.25rem; letter-spacing: .04em; }
 .top nav { display: flex; gap: 1.25rem; margin-right: auto; }
 .top nav a { text-decoration: none; padding: .35rem 0; border-bottom: 2px solid transparent; color: var(--muted); }
@@ -41,7 +42,9 @@ a { color: inherit; }
 .contour { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .contour.major { stroke: var(--accent); stroke-width: 1.8; opacity: .55; }
 .hero-text { position: relative; padding: 3rem clamp(1rem, 4vw, 2.5rem); max-width: 40rem; }
-.hero h1 { margin: 0 0 .5rem; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; letter-spacing: -.02em; font-weight: 800; }
+.hero-brand { display: flex; align-items: center; gap: 1rem; margin-bottom: .65rem; }
+.hero-logo { display: block; flex: none; width: clamp(4rem, 8vw, 5.5rem); height: auto; }
+.hero h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; letter-spacing: -.02em; font-weight: 800; }
 .lead { font-size: 1.2rem; margin: 0; max-width: 32rem; }
 .model { padding: 2rem clamp(1rem, 4vw, 2.5rem); max-width: 82rem; }
 .model h2 { font-size: 1rem; margin: 0 0 .75rem; color: var(--muted); font-weight: 600; }
@@ -108,6 +111,11 @@ input[type="range"]::-moz-range-thumb { width: calc(var(--th) - 6px); height: ca
 @media (max-width: 760px) {
   .menu { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
   .hero { min-height: 240px; }
+}
+@media (max-width: 420px) {
+  .hero-brand { gap: .6rem; }
+  .hero-logo { width: 3.25rem; }
+  .hero h1 { font-size: clamp(2rem, 10vw, 2.6rem); }
 }
 
 /* verifica */
