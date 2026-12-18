@@ -43,7 +43,7 @@ a { color: inherit; }
 .hero-text { position: relative; padding: 3rem clamp(1rem, 4vw, 2.5rem); max-width: 40rem; }
 .hero h1 { margin: 0 0 .5rem; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; letter-spacing: -.02em; font-weight: 800; }
 .lead { font-size: 1.2rem; margin: 0; max-width: 32rem; }
-.model { padding: 2rem clamp(1rem, 4vw, 2.5rem); max-width: 60rem; }
+.model { padding: 2rem clamp(1rem, 4vw, 2.5rem); max-width: 82rem; }
 .model h2 { font-size: 1rem; margin: 0 0 .75rem; color: var(--muted); font-weight: 600; }
 .model-card { display: flex; gap: 1.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.5rem; }
 .model-card p { margin: 0 0 .25rem; }
@@ -56,29 +56,33 @@ a { color: inherit; }
 .page-title { margin: 0 0 .4rem; font-size: 1.6rem; letter-spacing: -.01em; }
 .lead-small { margin: 0 0 1.25rem; color: var(--muted); }
 .others { margin: 1rem 0 0; }
-.model-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); max-width: 60rem; }
-.model-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; text-decoration: none; color: var(--ink); }
-.model-item.ready:hover { border-color: var(--accent); }
+.model-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+.model-item { display: flex; align-items: flex-start; justify-content: space-between; gap: .9rem; min-height: 7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; text-decoration: none; color: var(--ink); }
+.model-item.ready { transition: border-color .15s ease, transform .15s ease; }
+.model-item.ready:hover { border-color: var(--accent); transform: translateY(-2px); }
+.model-copy { display: grid; gap: .25rem; }
 .model-item .model-name { font-size: 1.1rem; }
+.model-description { color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .badge { font-size: .78rem; padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .model-item.ready .badge { border-color: var(--accent); color: var(--accent); }
 
 /* pagina del modello */
-.viewer-page { padding: 1.25rem clamp(1rem, 4vw, 2.5rem) 3rem; max-width: 90rem; margin: 0 auto; }
+.viewer-page { padding: 1.25rem clamp(1rem, 4vw, 2.5rem) 3rem; max-width: 96rem; margin: 0 auto; }
 .viewer-head { margin-bottom: 1rem; }
 .viewer-head h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; }
-.viewer-grid { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.menu h2 { font-size: .95rem; color: var(--muted); font-weight: 600; margin: 1rem 0 .4rem; }
-.menu h2:first-child { margin-top: 0; }
-.menu ul { list-style: none; margin: 0; padding: 0; }
-.menu button { width: 100%; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; border-left: 3px solid transparent; padding: .45rem .75rem; cursor: pointer; border-radius: 0 6px 6px 0; }
-.menu button:hover { background: var(--panel); }
-.menu button[aria-current="true"] { background: var(--panel); border-left-color: var(--accent); font-weight: 600; }
+.viewer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .65rem; align-items: start; }
+.menu-group { min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.menu h2 { margin: 0; padding: .35rem .5rem; background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-align: center; }
+.menu ul { display: grid; gap: .1rem; list-style: none; margin: 0; padding: .35rem; }
+.menu button { width: 100%; text-align: center; font: inherit; font-size: .88rem; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 5px; padding: .3rem .4rem; cursor: pointer; }
+.menu button:hover { background: var(--bg); border-color: var(--line); }
+.menu button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .75rem; min-height: 16rem; display: flex; align-items: center; justify-content: center; }
-.stage canvas, .stage img { display: block; max-width: 100%; height: auto; min-width: 0; }
-.status { margin: 0; color: var(--muted); }
-.status[data-state="error"] { color: var(--ink); }
+.stage { background: #10191e; border: 1px solid var(--line); border-radius: 10px; padding: .5rem; min-height: 16rem; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.stage canvas, .stage img { display: block; max-width: 100%; max-height: 76vh; height: auto; min-width: 0; object-fit: contain; }
+.status { margin: 0; color: #b6c6ce; text-align: center; }
+.status[data-state="error"] { color: #f0c2a5; }
 
 .controls { margin-top: .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem 1.1rem; }
 .readout { display: flex; gap: .9rem; align-items: baseline; flex-wrap: wrap; margin-bottom: .6rem; }
@@ -102,10 +106,7 @@ input[type="range"]::-moz-range-thumb { width: calc(var(--th) - 6px); height: ca
 .tick.now::before { background: var(--now); width: 2px; }
 
 @media (max-width: 760px) {
-  .viewer-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .menu ul { display: flex; flex-wrap: wrap; gap: .4rem; }
-  .menu button { width: auto; border: 1px solid var(--line); border-radius: 999px; padding: .35rem .8rem; }
-  .menu button[aria-current="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .menu { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
   .hero { min-height: 240px; }
 }
 
