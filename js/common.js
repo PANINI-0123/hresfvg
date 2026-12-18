@@ -105,11 +105,32 @@
     return { id: id, model: C.models[id] || null };
   }
 
+  function normalizeIconManifest(m) {
+    if (!m || m.model !== "ICON-D2" || !Array.isArray(m.files)) throw new Error("invalid ICON-D2 manifest");
+    var match = /^(\d{8})_(\d{4})$/.exec(m.run || "");
+    var runTime = new Date(m.run_time_utc), hours = Number(m.forecast_hours);
+    if (!match || isNaN(runTime) || !isFinite(hours) || hours <= 0) throw new Error("invalid ICON-D2 run metadata");
+    var expected = new Date(Date.UTC(+match[1].slice(0, 4), +match[1].slice(4, 6) - 1, +match[1].slice(6, 8), +match[2].slice(0, 2), +match[2].slice(2, 4)));
+    if (+expected !== +runTime) throw new Error("ICON-D2 run metadata does not match");
+    var files = m.files.map(function (file) {
+      if (!file || typeof file.path !== "string" || !file.path) throw new Error("invalid ICON-D2 file entry");
+      return file.path;
+    });
+    var normalized = {};
+    Object.keys(m).forEach(function (key) { normalized[key] = m[key]; });
+    normalized.run = match[1].slice(0, 4) + "-" + match[1].slice(4, 6) + "-" + match[1].slice(6, 8) + "_" + match[2].slice(0, 2);
+    normalized.files = files;
+    normalized.frame_times_unknown = true;
+    return normalized;
+  }
+
   function loadManifest(model) {
     var url = model.baseUrl + "manifest.json?t=" + Math.floor(Date.now() / 60000);
     return fetch(url, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("manifest " + r.status);
       return r.json();
+    }).then(function (m) {
+      return model.manifestFormat === "icon-d2" ? normalizeIconManifest(m) : m;
     });
   }
 
